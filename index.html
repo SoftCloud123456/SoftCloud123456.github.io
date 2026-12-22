@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>软云 SoftCloud</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "PingFang SC", sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.7; background: #f7f5f0; color: #111; }
+header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; max-width: 1100px; margin: 0 auto; }
+.left { display: flex; align-items: center; gap: 14px; }
+.logo { font-weight: 800; letter-spacing: .5px; font-size: 20px; }
+.lang-wrap { position: relative; }
+.lang-btn { border: none; background: none; cursor: pointer; font-size: 15px; color: #111; padding: 6px 4px; }
+.lang-menu { display: none; position: absolute; top: 36px; left: 0; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.14); padding: 10px 0; min-width: 170px; z-index: 10; }
+.lang-menu.open { display: block; }
+.lang-menu button { display: flex; justify-content: space-between; width: 100%; border: none; background: none; padding: 12px 20px; font-size: 16px; cursor: pointer; text-align: left; }
+.lang-menu button:hover { background: #f3f1ec; }
+nav { display: flex; gap: 36px; }
+nav a { color: #777; border: none; font-size: 17px; }
+nav a.active { color: #111; }
+.cta-wrap { position: relative; }
+.cta { background: #111; color: #fff !important; padding: 12px 22px; border-radius: 12px; border: none; font-size: 16px; cursor: pointer; font-family: inherit; }
+.contact-menu { display: none; position: absolute; top: calc(100% + 10px); right: 0; background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.14); padding: 14px 22px; min-width: 300px; z-index: 10; }
+.contact-menu.open { display: block; }
+.contact-row { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 11px 0; font-size: 16px; color: #111; border: none; white-space: nowrap; }
+.contact-row .acct { color: #999; font-size: 15px; }
+main { width: 100%; max-width: 760px; margin: 70px auto 36px; padding: 0 24px; text-align: center; }
+.crumb { color: #999; font-size: 15px; margin-bottom: 28px; }
+h1 { font-size: clamp(42px, 8vw, 68px); line-height: 1.12; letter-spacing: -1.5px; margin: 0; }
+h1 .grey { color: #777; display: block; }
+.since { color: #999; margin: 22px 0 28px; }
+.ai-row { display: flex; justify-content: center; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin: 0 auto 52px; }
+.ai-badge { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 60px; }
+.ai-badge .icon { width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.14); transition: transform .22s ease, box-shadow .22s ease; }
+.ai-badge .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ai-badge:hover .icon { transform: translateY(-3px) scale(1.08); box-shadow: 0 14px 28px rgba(0,0,0,.18); }
+.ai-badge svg { width: 30px; height: 30px; display: block; }
+.ai-badge .name { font-size: 12px; line-height: 1; color: #888; letter-spacing: .2px; }
+p { font-size: 18px; color: #444; text-align: left; transition: opacity .25s, filter .25s; }
+.fade { opacity: 0; filter: blur(4px); }
+a { color: #111; text-decoration: none; border-bottom: 1px solid #ddd; }
+a:hover { opacity: .6; }
+.game { text-align: left; }
+
+
+.guestbook { width: 100%; max-width: 760px; margin: 8px auto 0; padding: 36px 24px 8px; text-align: left; border-top: 1px solid #e5e0d5; transition: opacity .25s, filter .25s; }
+.guestbook h2 { font-size: 28px; letter-spacing: -.5px; margin: 0 0 8px; }
+.guestbook .gb-note { color: #999; font-size: 14px; margin: 0 0 22px; }
+.gb-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+.gb-form input, .gb-form textarea { width: 100%; font: inherit; font-size: 16px; color: #111; background: #fffdf8; border: 1px solid #e0dacb; border-radius: 12px; padding: 12px 16px; outline: none; transition: border-color .2s; }
+.gb-form textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
+.gb-form input:focus, .gb-form textarea:focus { border-color: #111; }
+.gb-form input::placeholder, .gb-form textarea::placeholder { color: #bbb; }
+.gb-submit { align-self: flex-end; background: #111; color: #fff; border: none; border-radius: 12px; padding: 11px 26px; font-size: 15px; font-family: inherit; cursor: pointer; transition: opacity .2s, transform .2s; }
+.gb-submit:hover { opacity: .75; transform: translateY(-1px); }
+.gb-list { display: flex; flex-direction: column; }
+.gb-item { padding: 18px 0; border-top: 1px solid #e9e4d8; }
+.gb-item:first-child { border-top: none; padding-top: 2px; }
+.gb-meta { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.gb-name { font-weight: 700; font-size: 16px; }
+.gb-time { color: #bbb; font-size: 13px; }
+.gb-text { color: #444; font-size: 16px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.gb-empty { color: #bbb; font-size: 15px; padding: 6px 0 18px; }
+
+.signature { width: 100%; max-width: 760px; margin: 0 auto; padding: 28px 24px 56px; color: #999; font-size: 15px; text-align: left; }
+.site-footer { background: #0a0a0a; color: #eee; margin-top: auto; width: 100%; }
+.footer-inner { max-width: 1100px; margin: 0 auto; padding: 56px 28px 64px; display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
+.footer-brand { font-weight: 800; letter-spacing: .5px; font-size: 22px; color: #fff; margin-bottom: 26px; }
+.social-row { display: flex; gap: 14px; }
+.social-row a { width: 46px; height: 46px; border-radius: 50%; background: #232323; border: none; display: flex; align-items: center; justify-content: center; transition: background .2s, transform .2s; }
+.social-row a:hover { background: #333; opacity: 1; transform: translateY(-2px); }
+.social-row svg { width: 20px; height: 20px; fill: #ddd; display: block; }
+.footer-cols { display: flex; gap: 72px; flex-wrap: wrap; }
+.footer-col h4 { margin: 0 0 20px; font-size: 16px; color: #fff; font-weight: 700; }
+.footer-col a { display: block; color: #aaa; border: none; font-size: 16px; line-height: 1.5; margin-bottom: 16px; cursor: pointer; }
+.footer-col a:hover { color: #fff; opacity: 1; }
+.fadeable { transition: opacity .25s, filter .25s; }
+@media (max-width: 640px) {
+  .signature { padding: 20px 24px 44px; }
+  .footer-inner { padding: 44px 24px 52px; gap: 40px; }
+  .footer-cols { gap: 56px; }
+}
+@media (max-width: 640px) {
+  header { padding: 14px 16px; flex-wrap: wrap; row-gap: 6px; }
+  .left { gap: 10px; }
+  .logo { font-size: 16px; }
+  .lang-btn { white-space: nowrap; font-size: 14px; }
+  nav { order: 3; width: 100%; justify-content: center; gap: 32px; }
+  nav a { font-size: 15px; }
+  .cta { padding: 10px 14px; font-size: 14px; white-space: nowrap; }
+  .contact-menu { min-width: min(300px, calc(100vw - 32px)); }
+  main { margin-top: 44px; }
+  .ai-row { gap: 10px; margin-bottom: 44px; }
+  .ai-badge { width: 52px; }
+  .ai-badge .icon { width: 48px; height: 48px; }
+  .ai-badge .name { font-size: 11px; }
+}
+@media (prefers-color-scheme: dark) {
+  body { background: #111; color: #eee; }
+  .lang-btn, nav a.active { color: #eee; }
+  .lang-menu { background: #222; }
+  .lang-menu button { color: #eee; }
+  .lang-menu button:hover { background: #2c2c2c; }
+  .cta { background: #eee; color: #111 !important; }
+  .contact-menu { background: #222; }
+  .contact-row { color: #eee; }
+  .contact-row .acct { color: #888; }
+  p { color: #bbb; }
+  a { color: #eee; border-color: #444; }
+  .ai-badge .name { color: #999; }
+  .ai-badge .icon { box-shadow: 0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.28); }
+  .signature { color: #888; }
+  .guestbook { border-color: #2a2a2a; }
+  .gb-form input, .gb-form textarea { background: #1a1a1a; border-color: #333; color: #eee; }
+  .gb-form input:focus, .gb-form textarea:focus { border-color: #eee; }
+  .gb-form input::placeholder, .gb-form textarea::placeholder { color: #666; }
+  .gb-submit { background: #eee; color: #111; }
+  .gb-item { border-color: #262626; }
+  .gb-text { color: #bbb; }
+  .gb-time, .gb-empty { color: #666; }
+
+  .site-footer { background: #000; border-top: 1px solid #222; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="left">
+    <div class="logo">SOFTCLOUD</div>
+    <div class="lang-wrap">
+      <button class="lang-btn" id="langBtn" onclick="toggleMenu(event)">中文 ▾</button>
+      <div class="lang-menu" id="langMenu">
+        <button onclick="setLang('en')">English <span id="checkEn"></span></button>
+        <button onclick="setLang('zh')">中文 <span id="checkZh">✓</span></button>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <a href="#" class="active" id="navAbout">About</a>
+    <a href="#" id="navJournal">Journal</a>
+  </nav>
+  <div class="cta-wrap">
+    <button class="cta" id="ctaBtn" onclick="toggleContact(event)">Get in touch</button>
+    <div class="contact-menu" id="contactMenu">
+      <a class="contact-row" href="https://v.douyin.com/m2ZiGu5IWLo/" target="_blank" rel="noopener"><span>抖音</span><span class="acct">YanGe910</span></a>
+      <a class="contact-row" href="mailto:ytyzq1@gmail.com"><span>Email</span><span class="acct">ytyzq1@gmail.com</span></a>
+      <a class="contact-row" href="https://github.com/SoftCloud123456"><span>GitHub</span><span class="acct">@SoftCloud123456</span></a>
+      <a class="contact-row" href="https://x.com/SoftCloud123456"><span>X</span><span class="acct">@SoftCloud123456</span></a>
+      <a class="contact-row" href="https://t.me/softcloud123456"><span>Telegram</span><span class="acct">@softcloud123456</span></a>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="crumb" id="crumb">Home / About</div>
+  <h1 id="title">软云<span class="grey">SoftCloud</span></h1>
+  <div class="since" id="since">born in 2009</div>
+  <div class="ai-row" aria-label="GPT, Claude, Gemini, Grok, Muse">
+    <div class="ai-badge" title="GPT">
+      <a class="icon" href="https://chatgpt.com" target="_blank" rel="noopener"><img src="icons/gpt.png" alt="GPT 官方图标"></a>
+      <span class="name">GPT</span>
+    </div>
+    <div class="ai-badge" title="Claude">
+      <a class="icon" href="https://claude.ai" target="_blank" rel="noopener"><img src="icons/claude.png" alt="Claude 官方图标"></a>
+      <span class="name">Claude</span>
+    </div>
+    <div class="ai-badge" title="Gemini">
+      <a class="icon" href="https://gemini.google.com" target="_blank" rel="noopener"><img src="icons/gemini.png" alt="Gemini 官方图标"></a>
+      <span class="name">Gemini</span>
+    </div>
+    <div class="ai-badge" title="Grok">
+      <a class="icon" href="https://grok.com" target="_blank" rel="noopener"><img src="icons/grok.png" alt="Grok 官方图标"></a>
+      <span class="name">Grok</span>
+    </div>
+    <div class="ai-badge" title="Muse">
+      <a class="icon" href="https://muse.ai" target="_blank" rel="noopener"><img src="icons/muse.svg" alt="Muse 官方图标"></a>
+      <span class="name">Muse</span>
+    </div>
+  </div>
+  <p id="intro">我是软云（SoftCloud），17 岁在浙江上高中。用 Muse 学编程，目标靠自己赚第一笔钱。</p>
+</main>
+
+
+<section class="guestbook fadeable" id="guestbook">
+  <h2 id="gbTitle">留言板</h2>
+  <p class="gb-note" id="gbNote">纯前端留言，只保存在你自己的浏览器里；网站上线后会换成真后端，大家的留言就能互相看见。</p>
+  <form class="gb-form" id="gbForm">
+    <input id="gbName" maxlength="30" autocomplete="name" placeholder="你的名字">
+    <textarea id="gbMessage" maxlength="500" placeholder="说点什么…"></textarea>
+    <button class="gb-submit" id="gbSubmit" type="submit">留言</button>
+  </form>
+  <div class="gb-list" id="gbList"></div>
+</section>
+
+<div class="signature fadeable" id="signature">软云 · SoftCloud · 2009～2026</div>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">SOFTCLOUD</div>
+      <div class="social-row">
+        <a href="https://v.douyin.com/m2ZiGu5IWLo/" target="_blank" rel="noopener" aria-label="抖音"><svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg></a>
+        <a href="https://github.com/SoftCloud123456" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a href="https://x.com/SoftCloud123456" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        <a href="https://t.me/softcloud123456" target="_blank" rel="noopener" aria-label="Telegram"><svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a>
+        <a href="mailto:ytyzq1@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24"><path d="M24 5.457v13.086c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v8.449H1.636A1.636 1.636 0 0 1 0 18.543V5.457c0-.904.732-1.636 1.636-1.636h.819L12 11.09l9.545-7.27h.819c.904 0 1.636.732 1.636 1.636z"/></svg></a>
+      </div>
+    </div>
+    <div class="footer-cols">
+      <div class="footer-col">
+        <h4>Projects</h4>
+      </div>
+      <div class="footer-col">
+        <h4>Site</h4>
+        <a href="#">About</a>
+        <a href="#">Journal</a>
+        <a href="#" class="fadeable" id="footLang" onclick="setLang(lang === 'zh' ? 'en' : 'zh'); return false;">English</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script>
+let lang = "zh";
+const texts = {
+  zh: {
+    btn: "中文 ▾",
+    intro: "我是软云（SoftCloud），17 岁在浙江上高中。用 Muse 学编程，目标靠自己赚第一笔钱。",
+    cta: "Get in touch",
+    title: '软云<span class="grey">SoftCloud</span>',
+    since: "born in 2009",
+    signature: "软云 · SoftCloud · 2009～2026",
+    footLang: "English",
+    gbTitle: "留言板",
+    gbNote: "纯前端留言，只保存在你自己的浏览器里；网站上线后会换成真后端，大家的留言就能互相看见。",
+    gbNamePh: "你的名字",
+    gbMsgPh: "说点什么…",
+    gbSubmit: "留言",
+    gbEmpty: "还没有留言，来写第一条。",
+    gbAnon: "匿名"
+  },
+  en: {
+    btn: "English ▾",
+    intro: "I'm SoftCloud, 17, a high school student in Zhejiang. Learning to code with Muse, aiming to earn my first money on my own.",
+    cta: "Get in touch",
+    title: '软云<span class="grey">SoftCloud</span>',
+    since: "born in 2009",
+    signature: "SoftCloud · 2009～2026",
+    footLang: "中文",
+    gbTitle: "Guestbook",
+    gbNote: "Front-end only for now: messages are saved in your own browser. A real backend comes after launch, so everyone can see each other's notes.",
+    gbNamePh: "Your name",
+    gbMsgPh: "Say something…",
+    gbSubmit: "Post",
+    gbEmpty: "No messages yet. Be the first.",
+    gbAnon: "Anonymous"
+  }
+};
+function toggleMenu(e) {
+  e.stopPropagation();
+  document.getElementById("langMenu").classList.toggle("open");
+}
+function toggleContact(e) {
+  e.stopPropagation();
+  document.getElementById("langMenu").classList.remove("open");
+  document.getElementById("contactMenu").classList.toggle("open");
+}
+document.addEventListener("click", () => {
+  document.getElementById("langMenu").classList.remove("open");
+  document.getElementById("contactMenu").classList.remove("open");
+});
+function setLang(next) {
+  document.getElementById("langMenu").classList.remove("open");
+  if (next === lang) return;
+  lang = next;
+  const els = ["intro", "title", "since", "signature", "footLang", "guestbook"].map(id => document.getElementById(id));
+  els.forEach(el => el.classList.add("fade"));
+  setTimeout(() => {
+    const t = texts[lang];
+    document.getElementById("langBtn").textContent = t.btn;
+    document.getElementById("intro").textContent = t.intro;
+    document.getElementById("ctaBtn").textContent = t.cta;
+    document.getElementById("title").innerHTML = t.title;
+    document.getElementById("since").textContent = t.since;
+    document.getElementById("signature").textContent = t.signature;
+    document.getElementById("footLang").textContent = t.footLang;
+    document.getElementById("gbTitle").textContent = t.gbTitle;
+    document.getElementById("gbNote").textContent = t.gbNote;
+    document.getElementById("gbName").placeholder = t.gbNamePh;
+    document.getElementById("gbMessage").placeholder = t.gbMsgPh;
+    document.getElementById("gbSubmit").textContent = t.gbSubmit;
+    renderGuestbook();
+    document.getElementById("checkZh").textContent = lang === "zh" ? "✓" : "";
+    document.getElementById("checkEn").textContent = lang === "en" ? "✓" : "";
+    document.documentElement.lang = lang === "zh" ? "zh" : "en";
+    els.forEach(el => el.classList.remove("fade"));
+  }, 250);
+}
+
+// Guestbook: front-end only, stored in this browser's localStorage.
+// After launch this can be swapped for a real backend API.
+const GB_KEY = "softcloud-guestbook-v1";
+function loadGuestbook() {
+  try {
+    const data = JSON.parse(localStorage.getItem(GB_KEY) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+function renderGuestbook() {
+  const list = document.getElementById("gbList");
+  list.textContent = "";
+  const items = loadGuestbook();
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "gb-empty";
+    empty.textContent = texts[lang].gbEmpty;
+    list.appendChild(empty);
+    return;
+  }
+  items.forEach(item => {
+    const wrap = document.createElement("div");
+    wrap.className = "gb-item";
+    const meta = document.createElement("div");
+    meta.className = "gb-meta";
+    const name = document.createElement("span");
+    name.className = "gb-name";
+    name.textContent = item.name || texts[lang].gbAnon;
+    const time = document.createElement("span");
+    time.className = "gb-time";
+    const d = new Date(item.time);
+    time.textContent = isNaN(d) ? "" : d.toLocaleString(lang === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const text = document.createElement("p");
+    text.className = "gb-text";
+    text.textContent = item.message || "";
+    meta.append(name, time);
+    wrap.append(meta, text);
+    list.appendChild(wrap);
+  });
+}
+document.getElementById("gbForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const nameEl = document.getElementById("gbName");
+  const msgEl = document.getElementById("gbMessage");
+  const message = msgEl.value.trim();
+  if (!message) { msgEl.focus(); return; }
+  const items = loadGuestbook();
+  items.unshift({ name: nameEl.value.trim().slice(0, 30), message: message.slice(0, 500), time: Date.now() });
+  try { localStorage.setItem(GB_KEY, JSON.stringify(items.slice(0, 200))); } catch (err) {}
+  msgEl.value = "";
+  renderGuestbook();
+});
+renderGuestbook();
+</script>
+</body>
+</html>
