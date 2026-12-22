@@ -183,8 +183,7 @@ a:hover { opacity: .6; }
 
 <section class="guestbook fadeable" id="guestbook">
   <h2 id="gbTitle">留言板</h2>
-  <p class="gb-note" id="gbNote">纯前端留言，只保存在你自己的浏览器里；网站上线后会换成真后端，大家的留言就能互相看见。</p>
-  <form class="gb-form" id="gbForm">
+    <form class="gb-form" id="gbForm">
     <input id="gbName" maxlength="30" autocomplete="name" placeholder="你的名字">
     <textarea id="gbMessage" maxlength="500" placeholder="说点什么…"></textarea>
     <button class="gb-submit" id="gbSubmit" type="submit">留言</button>
@@ -230,7 +229,6 @@ const texts = {
     signature: "软云 · SoftCloud · 2009～2026",
     footLang: "English",
     gbTitle: "留言板",
-    gbNote: "纯前端留言，只保存在你自己的浏览器里；网站上线后会换成真后端，大家的留言就能互相看见。",
     gbNamePh: "你的名字",
     gbMsgPh: "说点什么…",
     gbSubmit: "留言",
@@ -246,7 +244,6 @@ const texts = {
     signature: "SoftCloud · 2009～2026",
     footLang: "中文",
     gbTitle: "Guestbook",
-    gbNote: "Front-end only for now: messages are saved in your own browser. A real backend comes after launch, so everyone can see each other's notes.",
     gbNamePh: "Your name",
     gbMsgPh: "Say something…",
     gbSubmit: "Post",
@@ -283,7 +280,6 @@ function setLang(next) {
     document.getElementById("signature").textContent = t.signature;
     document.getElementById("footLang").textContent = t.footLang;
     document.getElementById("gbTitle").textContent = t.gbTitle;
-    document.getElementById("gbNote").textContent = t.gbNote;
     document.getElementById("gbName").placeholder = t.gbNamePh;
     document.getElementById("gbMessage").placeholder = t.gbMsgPh;
     document.getElementById("gbSubmit").textContent = t.gbSubmit;
