@@ -350,13 +350,23 @@ function parseGuestbookIssue(issue) {
   if (!message) return null;
   return { name, message, time: issue.created_at };
 }
+const GB_SEED = [{ name: "软云", message: "欢迎大家来我的个人网站，留言板现在公开互通了。", time: "2026-12-23T18:10:00Z" }];
 async function loadGuestbook() {
-  try {
-    const r = await fetch("https://api.github.com/repos/" + GB_REPO + "/issues?state=open&per_page=100&sort=created&direction=desc", { headers: { "Accept": "application/vnd.github+json" } });
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
-    gbItems = data.filter(i => !i.pull_request).map(parseGuestbookIssue).filter(Boolean).slice(0, 50);
-  } catch (e) { gbFailed = true; }
+  // Show cached/seed first so rate-limited visitors (shared VPN IPs hit GitHub's 60/hr) never see an error.
+  try { const c = JSON.parse(localStorage.getItem("softcloud-gb-cache") || "null"); if (Array.isArray(c) && c.length) gbItems = c; } catch (e) {}
+  if (!gbItems) gbItems = GB_SEED;
+  renderGuestbook();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch("https://api.github.com/repos/" + GB_REPO + "/issues?state=open&per_page=50&sort=created&direction=desc");
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      const items = data.filter(i => !i.pull_request).map(parseGuestbookIssue).filter(Boolean).slice(0, 50);
+      if (items.length) { gbItems = items; try { localStorage.setItem("softcloud-gb-cache", JSON.stringify(items)); } catch (e) {} }
+      gbFailed = false; renderGuestbook(); return;
+    } catch (e) { await new Promise(res => setTimeout(res, 1500 * (attempt + 1))); }
+  }
+  // Keep showing cache/seed instead of an error.
   renderGuestbook();
 }
 function renderGuestbook() {
