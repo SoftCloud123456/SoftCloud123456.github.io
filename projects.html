@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · 软云 SoftCloud</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: -apple-system, "PingFang SC", sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.7; background: #f7f5f0; color: #111; }
+header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; max-width: 1100px; margin: 0 auto; }
+.left { display: flex; align-items: center; gap: 14px; }
+.logo { font-weight: 800; letter-spacing: .5px; font-size: 20px; color: #111; text-decoration: none; }
+.lang-btn { border: none; background: none; cursor: pointer; font-size: 15px; color: #111; padding: 6px 4px; font-family: inherit; }
+nav { display: flex; gap: 36px; }
+nav a { color: #777; text-decoration: none; font-size: 17px; }
+nav a.active { color: #111; }
+nav a:hover { opacity: .6; }
+.cta { background: #111; color: #fff !important; padding: 12px 22px; border-radius: 12px; font-size: 16px; text-decoration: none; white-space: nowrap; }
+main { width: 100%; max-width: 1100px; margin: 56px auto 0; padding: 0 28px 72px; transition: opacity .25s, filter .25s; }
+.fade { opacity: 0; filter: blur(4px); }
+h1 { font-size: clamp(40px, 7vw, 60px); line-height: 1.12; letter-spacing: -1.5px; margin: 0 0 14px; }
+.sub { color: #777; font-size: 17px; margin: 0 0 44px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.card { display: flex; flex-direction: column; background: #fffdf8; border-radius: 20px; padding: 30px 32px 26px; min-height: 210px; color: #111; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+a.card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,.10); }
+.card .day { color: #999; font-size: 13px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; margin-bottom: 10px; }
+.card h2 { font-size: 22px; line-height: 1.4; letter-spacing: -.3px; margin: 0 0 10px; }
+.card p { color: #666; font-size: 15px; line-height: 1.65; margin: 0; }
+.card .meta { margin-top: auto; padding-top: 26px; color: #999; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; }
+.signature { width: 100%; max-width: 1100px; margin: auto auto 0; padding: 0 28px 48px; color: #999; font-size: 15px; }
+@media (max-width: 640px) {
+  header { padding: 14px 16px; flex-wrap: wrap; row-gap: 6px; }
+  .logo { font-size: 16px; }
+  .lang-btn { font-size: 14px; white-space: nowrap; }
+  nav { order: 3; width: 100%; justify-content: center; gap: 32px; }
+  nav a { font-size: 15px; }
+  .cta { padding: 10px 14px; font-size: 14px; }
+  main { margin-top: 36px; padding: 0 16px 56px; }
+  .sub { margin-bottom: 30px; font-size: 15px; }
+  .grid { gap: 12px; }
+  .card { padding: 20px 18px 18px; border-radius: 16px; min-height: 190px; }
+  .card h2 { font-size: 17px; }
+  .card p { font-size: 13px; }
+  .card .meta { font-size: 12px; flex-direction: column; gap: 2px; padding-top: 18px; }
+  .signature { padding: 0 16px 40px; }
+}
+@media (prefers-color-scheme: dark) {
+  body { background: #111; color: #eee; }
+  .logo, .lang-btn, nav a.active { color: #eee; }
+  .cta { background: #eee; color: #111 !important; }
+  .sub { color: #999; }
+  .card { background: #1c1c1c; color: #eee; }
+  .card p { color: #aaa; }
+  .card .day, .card .meta, .signature { color: #777; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="left">
+    <a class="logo" href="index.html">SOFTCLOUD</a>
+    <button class="lang-btn" id="langBtn" onclick="setLang(lang === 'zh' ? 'en' : 'zh')">中文 ▾</button>
+  </div>
+  <nav>
+    <a href="index.html#about">About</a>
+    <a href="journal.html">Journal</a>
+    <a href="projects.html" class="active">Projects</a>
+  </nav>
+  <a class="cta" href="index.html#guestbook">Get in touch</a>
+</header>
+<main id="main">
+  <h1>Projects</h1>
+  <p class="sub" id="sub">17 岁高二，用 AI 做的东西。能打开的都在这。</p>
+  <div class="grid" id="grid"></div>
+</main>
+<div class="signature" id="signature">软云 · SoftCloud · 2009～2026</div>
+<script>
+let lang = "zh";
+const PROJECTS = [
+  { tag: "AI 免费福利看板", date: "Dec 24, 2026", url: "https://softcloud123456.github.io/wool-hunter/", zh: "薅羊毛 Wool Hunter", en: "Wool Hunter", zhMeta: "AI 免费 token、会员、云服务器、GPU 额度整理，每小时自动同步。领取前先核对，不刷号。", enMeta: "Free AI tokens, memberships, cloud servers and GPU credits, synced hourly.", zhFoot: "打开网站 →", enFoot: "Open site →" },
+  { tag: "点击养成小游戏", date: "Dec 21, 2026", url: "https://yange910.itch.io/yange-pigeon", zh: "养鸽子 YanGe Pigeon", en: "YanGe Pigeon", zhMeta: "点 15 下孵化岩鸽，攒谷粒、买伙伴、换皮肤、进化。浏览器直接玩，不用下载。", enMeta: "Click to hatch a pigeon, earn grains, buy partners, evolve. Plays in the browser.", zhFoot: "去玩 →", enFoot: "Play →" }
+];
+const texts = {
+  zh: { btn: "中文 ▾", sub: "17 岁高二，用 AI 做的东西。能打开的都在这。", signature: "软云 · SoftCloud · 2009～2026" },
+  en: { btn: "English ▾", sub: "17, in high school. Things I built with AI, all live.", signature: "SoftCloud · 2009～2026" }
+};
+function render() {
+  const grid = document.getElementById("grid");
+  grid.textContent = "";
+  PROJECTS.forEach(item => {
+    const card = document.createElement("a");
+    card.className = "card"; card.href = item.url; card.target = "_blank"; card.rel = "noopener";
+    const tag = document.createElement("div"); tag.className = "day"; tag.textContent = item.tag;
+    const title = document.createElement("h2"); title.textContent = lang === "zh" ? item.zh : item.en;
+    const meta = document.createElement("p"); meta.textContent = lang === "zh" ? item.zhMeta : item.enMeta;
+    const foot = document.createElement("div"); foot.className = "meta";
+    const date = document.createElement("span"); date.textContent = item.date;
+    const open = document.createElement("span"); open.textContent = lang === "zh" ? item.zhFoot : item.enFoot;
+    foot.append(date, open);
+    card.append(tag, title, meta, foot);
+    grid.appendChild(card);
+  });
+}
+function setLang(next) {
+  if (next === lang) return;
+  lang = next;
+  const main = document.getElementById("main");
+  main.classList.add("fade");
+  setTimeout(() => {
+    document.getElementById("langBtn").textContent = texts[lang].btn;
+    document.getElementById("sub").textContent = texts[lang].sub;
+    document.getElementById("signature").textContent = texts[lang].signature;
+    document.documentElement.lang = lang;
+    render();
+    main.classList.remove("fade");
+  }, 250);
+}
+render();
+</script>
+</body>
+</html>
