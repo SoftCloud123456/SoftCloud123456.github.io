@@ -208,7 +208,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 
 <section class="guestbook fadeable" id="guestbook">
   <h2 id="gbTitle">留言板</h2>
-  <p class="gb-note" id="gbNote">留言公开互通，所有人都能看到。提交时会跳到 GitHub 登录确认（防刷），确认后刷新本页即可看到。</p>
+  <p class="gb-note" id="gbNote">不用登录，填完直接留言。留言公开，所有人都能看到。</p>
     <form class="gb-form" id="gbForm">
     <input id="gbName" maxlength="30" autocomplete="name" placeholder="你的名字">
     <textarea id="gbMessage" maxlength="500" placeholder="说点什么…"></textarea>
@@ -219,6 +219,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 </section>
 
 <div class="signature fadeable" id="signature">软云 · SoftCloud · 2009～2026</div>
+<div class="visit-stats" style="width:100%;max-width:760px;margin:-36px auto 0;padding:0 24px 44px;color:#999;font-size:13px;text-align:left">访问 <span id="vercount_value_site_pv">…</span> · 访客 <span id="vercount_value_site_uv">…</span></div>
 <footer class="site-footer">
   <div class="footer-inner">
     <div>
@@ -262,7 +263,10 @@ const texts = {
     gbMsgPh: "说点什么…",
     gbSubmit: "留言",
     gbEmpty: "还没有留言，来写第一条。",
-    gbNote: "留言公开互通，所有人都能看到。提交时会跳到 GitHub 登录确认（防刷），确认后刷新本页即可看到。",
+    gbNote: "不用登录，填完直接留言。留言公开，所有人都能看到。",
+    gbSending: "发送中…",
+    gbFail: "发送失败，网络可能不通，稍后再试。",
+    gbSpam: "这条留言看起来像广告，换个说法试试。",
     gbLoading: "正在加载留言…",
     gbError: "留言加载失败，稍后刷新试试。",
     gbLinks: "留言里最多放 1 个链接。",
@@ -282,7 +286,10 @@ const texts = {
     gbMsgPh: "Say something…",
     gbSubmit: "Post",
     gbEmpty: "No messages yet. Be the first.",
-    gbNote: "Messages are public for everyone. Posting opens GitHub to confirm (anti-spam); refresh here after posting.",
+    gbNote: "No login needed — just write and post. Messages are public for everyone.",
+    gbSending: "Posting…",
+    gbFail: "Could not post. Check your connection and try again.",
+    gbSpam: "That looks like an ad. Try different wording.",
     gbLoading: "Loading messages…",
     gbError: "Could not load messages. Try refreshing later.",
     gbLinks: "At most 1 link per message.",
@@ -331,42 +338,106 @@ function setLang(next) {
   }, 250);
 }
 
-// Guestbook backend: GitHub Issues of this site repo (public, shared by all visitors).
-// Posting opens GitHub's new-issue page prefilled; visitor confirms while logged in.
-// Anti-spam: GitHub login + honeypot + link limit + 60s cooldown. Owner moderates by closing spam issues.
-const GB_REPO = "SoftCloud123456/SoftCloud123456.github.io";
-const GB_MARKER = "<!--softcloud-guestbook-->";
+// Guestbook backend: Mockbird append-only collection (free, no visitor login).
+// Server: strict field validation; PUT/PATCH/DELETE blocked by custom routes (403),
+// so visitors can only read and append. Anti-spam: honeypot + min fill time + 60s
+// cooldown + link/keyword limits + proof-of-work (17-bit SHA-256) that is
+// re-verified on read, so records posted by bots bypassing this page stay hidden
+// unless they also burn the work. Owner moderates with the private admin key
+// (see ~/workspace/tools/softcloud-guestbook/README-shiken.md, not in this repo).
+const GB_API = "https://mockbird.mockbird.workers.dev/m/frgmehm5j4/messages";
+const GB_BITS = 17;
+const GB_BLOCKED = [];
+const GB_SPAM = ["博彩", "赌场", "代充", "刷单", "日结兼职", "加微信", "加qq", "加QQ", "办证", "贷款秒批", "色情", "约炮", "usdt", "USDT", "稳赚", "返利群"];
 const gbLoadedAt = Date.now();
 let gbItems = null;
 let gbFailed = false;
-function parseGuestbookIssue(issue) {
-  const body = issue.body || "";
-  const at = body.indexOf(GB_MARKER);
-  if (at < 0) return null;
-  const rest = body.slice(at + GB_MARKER.length).trim();
-  const m = rest.match(/^\*\*(.+?)\*\*\s*\n([\s\S]*)$/);
-  const name = m ? m[1].trim().slice(0, 30) : "";
-  const message = (m ? m[2] : rest).trim().slice(0, 500);
-  if (!message) return null;
-  return { name, message, time: issue.created_at };
+function sha256Hex(bytes) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bitLen = bytes.length * 8;
+  const padded = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);
+  padded.set(bytes); padded[bytes.length] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 4, bitLen >>> 0);
+  dv.setUint32(padded.length - 8, Math.floor(bitLen / 4294967296));
+  const w = new Int32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let [a,b,c,d,e,f,g,hh] = h;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h = [(h[0]+a)|0,(h[1]+b)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
 }
-const GB_SEED = [{ name: "软云", message: "欢迎大家来我的个人网站，留言板现在公开互通了。", time: "2026-12-23T18:10:00Z" }];
+const gbEnc = new TextEncoder();
+function gbPow(name, message, ts, nonce) {
+  return sha256Hex(gbEnc.encode("softcloud-gb-v1|" + name + "|" + message + "|" + ts + "|" + nonce));
+}
+function gbPowOk(hash) {
+  return hash.slice(0, 4) === "0000" && parseInt(hash[4], 16) < 8;
+}
+function gbSpammy(name, message) {
+  const text = name + " " + message;
+  if ((text.match(/https?:\/\/|www\./gi) || []).length > 1) return true;
+  if (GB_SPAM.some(k => text.includes(k))) return true;
+  if (/(.)\1{19,}/.test(message)) return true;
+  return false;
+}
+function validGuestbookItem(r) {
+  if (!r || GB_BLOCKED.includes(r.id)) return null;
+  const name = typeof r.name === "string" ? r.name.trim() : "";
+  const message = typeof r.message === "string" ? r.message.trim() : "";
+  if (!name || name.length > 30 || !message || message.length > 500) return null;
+  if (!Number.isFinite(r.ts) || r.ts < 1700000000000 || r.ts > Date.now() + 86400000) return null;
+  if (!Number.isInteger(r.nonce) || r.nonce < 0) return null;
+  if (typeof r.pow !== "string" || !/^[0-9a-f]{64}$/.test(r.pow) || !gbPowOk(r.pow)) return null;
+  if (gbPow(name, message, r.ts, r.nonce) !== r.pow) return null;
+  if (gbSpammy(name, message)) return null;
+  return { name, message, time: r.ts, id: r.id };
+}
+const GB_SEED = [{ name: "软云", message: "欢迎大家来我的个人网站，留言板现在不用登录，进来就能留言。", time: 1798050534930 }];
 async function loadGuestbook() {
-  // Show cached/seed first so rate-limited visitors (shared VPN IPs hit GitHub's 60/hr) never see an error.
-  try { const c = JSON.parse(localStorage.getItem("softcloud-gb-cache") || "null"); if (Array.isArray(c) && c.length) gbItems = c; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("softcloud-gb-cache-v2") || "null"); if (Array.isArray(c) && c.length) gbItems = c; } catch (e) {}
   if (!gbItems) gbItems = GB_SEED;
   renderGuestbook();
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetch("https://api.github.com/repos/" + GB_REPO + "/issues?state=open&per_page=50&sort=created&direction=desc");
-      if (!r.ok) throw new Error(r.status);
-      const data = await r.json();
-      const items = data.filter(i => !i.pull_request).map(parseGuestbookIssue).filter(Boolean).slice(0, 50);
-      if (items.length) { gbItems = items; try { localStorage.setItem("softcloud-gb-cache", JSON.stringify(items)); } catch (e) {} }
+      const items = [];
+      for (let page = 1; page <= 3 && items.length < 50; page++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 8000);
+        const r = await fetch(GB_API + "?limit=100&page=" + page + "&sortBy=id&order=desc", { signal: ctl.signal });
+        clearTimeout(timer);
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        if (!Array.isArray(data) || !data.length) break;
+        data.map(validGuestbookItem).filter(Boolean).forEach(it => {
+          if (!items.some(x => x.id === it.id)) items.push(it);
+        });
+        if (data.length < 100) break;
+      }
+      if (items.length) {
+        gbItems = items.slice(0, 50);
+        try { localStorage.setItem("softcloud-gb-cache-v2", JSON.stringify(gbItems)); } catch (e) {}
+      }
       gbFailed = false; renderGuestbook(); return;
-    } catch (e) { await new Promise(res => setTimeout(res, 1500 * (attempt + 1))); }
+    } catch (e) { await new Promise(res => setTimeout(res, 1500)); }
   }
-  // Keep showing cache/seed instead of an error.
   renderGuestbook();
 }
 function renderGuestbook() {
@@ -389,25 +460,53 @@ function renderGuestbook() {
     meta.append(name, time); wrap.append(meta, text); list.appendChild(wrap);
   });
 }
-document.getElementById("gbForm").addEventListener("submit", e => {
+document.getElementById("gbForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (document.getElementById("gbWebsite").value) return; // honeypot
   if (Date.now() - gbLoadedAt < 3000) return; // too fast = bot
-  const name = document.getElementById("gbName").value.trim().slice(0, 30);
+  const name = document.getElementById("gbName").value.trim().slice(0, 30) || texts[lang].gbAnon;
   const msgEl = document.getElementById("gbMessage");
   const message = msgEl.value.trim().slice(0, 500);
   if (!message) { msgEl.focus(); return; }
-  if ((message.match(/https?:\/\//gi) || []).length > 1) { alert(texts[lang].gbLinks); return; }
+  if ((message.match(/https?:\/\/|www\./gi) || []).length > 1) { alert(texts[lang].gbLinks); return; }
+  if (gbSpammy(name, message)) { alert(texts[lang].gbSpam); return; }
   const last = Number(localStorage.getItem("softcloud-gb-last") || 0);
   if (Date.now() - last < 60000) { alert(texts[lang].gbCooldown); return; }
-  try { localStorage.setItem("softcloud-gb-last", String(Date.now())); } catch (err) {}
-  const title = "留言：" + (name || texts[lang].gbAnon);
-  const body = GB_MARKER + "\n**" + (name || texts[lang].gbAnon) + "**\n" + message;
-  window.open("https://github.com/" + GB_REPO + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body), "_blank", "noopener");
+  const btn = document.getElementById("gbSubmit");
+  btn.disabled = true; btn.textContent = texts[lang].gbSending;
+  try {
+    const ts = Date.now();
+    let nonce = 0, pow = "";
+    while (true) {
+      for (let i = 0; i < 4000; i++, nonce++) {
+        pow = gbPow(name, message, ts, nonce);
+        if (gbPowOk(pow)) break;
+      }
+      if (gbPowOk(pow)) break;
+      await new Promise(res => setTimeout(res, 0)); // keep page responsive while mining
+    }
+    const r = await fetch(GB_API, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, message, ts, nonce, pow })
+    });
+    if (!r.ok) throw new Error(r.status);
+    const saved = await r.json();
+    try { localStorage.setItem("softcloud-gb-last", String(Date.now())); } catch (err) {}
+    const item = validGuestbookItem(saved) || { name, message, time: ts, id: saved.id };
+    gbItems = [item].concat((gbItems || []).filter(x => x.id !== item.id)).slice(0, 50);
+    try { localStorage.setItem("softcloud-gb-cache-v2", JSON.stringify(gbItems)); } catch (err) {}
+    msgEl.value = "";
+    renderGuestbook();
+  } catch (err) {
+    alert(texts[lang].gbFail);
+  } finally {
+    btn.disabled = false; btn.textContent = texts[lang].gbSubmit;
+  }
 });
 renderGuestbook();
 loadGuestbook();
-
 </script>
+<script defer src="https://events.vercount.one/js"></script>
 </body>
 </html>

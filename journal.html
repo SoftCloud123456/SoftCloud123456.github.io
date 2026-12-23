@@ -74,6 +74,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,.
   <div class="grid" id="grid"></div>
 </main>
 <div class="signature" id="signature">软云 · SoftCloud · 2009～2026</div>
+<div class="visit-stats" style="width:100%;max-width:1100px;margin:-36px auto 0;padding:0 28px 44px;color:#999;font-size:13px;text-align:left">访问 <span id="vercount_value_site_pv">…</span> · 访客 <span id="vercount_value_site_uv">…</span></div>
 <script>
 let lang = "zh";
 const JOURNAL = [
@@ -122,5 +123,6 @@ function setLang(next) {
 }
 render();
 </script>
+<script defer src="https://events.vercount.one/js"></script>
 </body>
 </html>
