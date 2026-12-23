@@ -159,7 +159,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
   </div>
   <nav>
     <a href="#about" class="active" id="navAbout">About</a>
-    <a href="#journal" id="navJournal">Journal</a>
+    <a href="journal.html" id="navJournal">Journal</a>
     <a href="#projects" id="navProjects">Projects</a>
   </nav>
   <div class="cta-wrap">
@@ -203,11 +203,6 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 </main>
 
 
-<section class="journal fadeable" id="journal">
-  <h2 id="jTitle">编程日记</h2>
-  <p class="j-note" id="jNote">17 岁高二，用 AI 学编程。扑街的也晒。</p>
-  <div class="j-list" id="jList"></div>
-</section>
 
 <section class="guestbook fadeable" id="guestbook">
   <h2 id="gbTitle">留言板</h2>
@@ -241,7 +236,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
       <div class="footer-col">
         <h4>Site</h4>
         <a href="#about">About</a>
-        <a href="#journal">Journal</a>
+        <a href="journal.html">Journal</a>
         <a href="#" class="fadeable" id="footLang" onclick="setLang(lang === 'zh' ? 'en' : 'zh'); return false;">English</a>
       </div>
     </div>
@@ -263,10 +258,7 @@ const texts = {
     gbMsgPh: "说点什么…",
     gbSubmit: "留言",
     gbEmpty: "还没有留言，来写第一条。",
-    gbAnon: "匿名",
-    jTitle: "编程日记",
-    jNote: "17 岁高二，用 AI 学编程。扑街的也晒。",
-    jPlays: "播放"
+    gbAnon: "匿名"
   },
   en: {
     btn: "English ▾",
@@ -281,10 +273,7 @@ const texts = {
     gbMsgPh: "Say something…",
     gbSubmit: "Post",
     gbEmpty: "No messages yet. Be the first.",
-    gbAnon: "Anonymous",
-    jTitle: "Coding Journal",
-    jNote: "17, in high school, learning to code with AI. Flops included.",
-    jPlays: "plays"
+    gbAnon: "Anonymous"
   }
 };
 function toggleMenu(e) {
@@ -304,7 +293,7 @@ function setLang(next) {
   document.getElementById("langMenu").classList.remove("open");
   if (next === lang) return;
   lang = next;
-  const els = ["intro", "title", "since", "signature", "footLang", "guestbook", "journal"].map(id => document.getElementById(id));
+  const els = ["intro", "title", "since", "signature", "footLang", "guestbook"].map(id => document.getElementById(id));
   els.forEach(el => el.classList.add("fade"));
   setTimeout(() => {
     const t = texts[lang];
@@ -319,9 +308,6 @@ function setLang(next) {
     document.getElementById("gbName").placeholder = t.gbNamePh;
     document.getElementById("gbMessage").placeholder = t.gbMsgPh;
     document.getElementById("gbSubmit").textContent = t.gbSubmit;
-    document.getElementById("jTitle").textContent = t.jTitle;
-    document.getElementById("jNote").textContent = t.jNote;
-    renderJournal();
     renderGuestbook();
     document.getElementById("checkZh").textContent = lang === "zh" ? "✓" : "";
     document.getElementById("checkEn").textContent = lang === "en" ? "✓" : "";
@@ -384,35 +370,6 @@ document.getElementById("gbForm").addEventListener("submit", e => {
 });
 renderGuestbook();
 
-// Journal: Douyin coding diary Day 1-6. Plays are real backend numbers.
-const JOURNAL = [
-  { day: "Day 6", date: "2026-12-23", plays: 350, url: "", zh: "17 岁，我把自己写进了互联网", en: "17, and I wrote myself onto the internet", zhMeta: "个人站上线 · 留言板用 localStorage", enMeta: "Personal site launched · guestbook with localStorage" },
-  { day: "Day 5", date: "2026-12-22", plays: 26, url: "", zh: "四天战绩全公开，扑街的我也晒", en: "Four days of results, flops included", zhMeta: "图文轮播 · 变量和定时器", enMeta: "Photo carousel · variables and timers" },
-  { day: "Day 4", date: "2026-12-21", plays: 80, url: "https://v.douyin.com/MCDESL1fUkQ/", zh: "17 岁，我做了个游戏，还发到国外网站了", en: "17, I made a game and published it abroad", zhMeta: "养鸽子小游戏上线 itch.io", enMeta: "Pigeon game published on itch.io" },
-  { day: "Day 3", date: "2026-12-20", plays: 74, url: "https://v.douyin.com/IZVuaEDNUjI/", zh: "脚本学会记账了", en: "The script learned to keep a log", zhMeta: "文件写入 \"a\" 追加 vs \"w\" 覆盖", enMeta: "File writing: append vs overwrite" },
-  { day: "Day 2", date: "2026-12-19", plays: 1351, url: "https://v.douyin.com/wQAMiwz9Q9E/", zh: "第一个脚本跑通了", en: "My first script worked", zhMeta: "自动整理桌面文件", enMeta: "Auto-organizing desktop files" },
-  { day: "Day 1", date: "2026-12-19", plays: 1364, url: "https://v.douyin.com/RCWJfsHReb4/", zh: "17 岁高二，我决定用 AI 学编程赚钱", en: "17, I decided to learn coding with AI", zhMeta: "给自己装了 109 个 AI 技能", enMeta: "Installed 109 AI skills" }
-];
-function renderJournal() {
-  const list = document.getElementById("jList");
-  list.textContent = "";
-  JOURNAL.forEach(item => {
-    const row = document.createElement(item.url ? "a" : "div");
-    row.className = "j-item";
-    if (item.url) { row.href = item.url; row.target = "_blank"; row.rel = "noopener"; }
-    const day = document.createElement("span"); day.className = "j-day"; day.textContent = item.day;
-    const main = document.createElement("span"); main.className = "j-main";
-    const title = document.createElement("span"); title.className = "j-title"; title.textContent = lang === "zh" ? item.zh : item.en;
-    const meta = document.createElement("div"); meta.className = "j-meta";
-    meta.textContent = item.date + " · " + (lang === "zh" ? item.zhMeta : item.enMeta);
-    main.append(title, meta);
-    const plays = document.createElement("span"); plays.className = "j-plays";
-    plays.textContent = item.plays.toLocaleString() + " " + texts[lang].jPlays;
-    row.append(day, main, plays);
-    list.appendChild(row);
-  });
-}
-renderJournal();
 </script>
 </body>
 </html>
