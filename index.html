@@ -77,6 +77,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 .gb-name { font-weight: 700; font-size: 16px; }
 .gb-time { color: #bbb; font-size: 13px; }
 .gb-text { color: #444; font-size: 16px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.gb-hp { position:absolute; left:-9999px; opacity:0; height:0; }
 .gb-empty { color: #bbb; font-size: 15px; padding: 6px 0 18px; }
 
 .signature { width: 100%; max-width: 760px; margin: 0 auto; padding: 28px 24px 56px; color: #999; font-size: 15px; text-align: left; }
@@ -139,7 +140,8 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
   .gb-submit { background: #eee; color: #111; }
   .gb-item { border-color: #262626; }
   .gb-text { color: #bbb; }
-  .gb-time, .gb-empty { color: #666; }
+  .gb-time, .gb-hp { position:absolute; left:-9999px; opacity:0; height:0; }
+.gb-empty { color: #666; }
 
   .site-footer { background: #000; border-top: 1px solid #222; }
   }
@@ -206,9 +208,11 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 
 <section class="guestbook fadeable" id="guestbook">
   <h2 id="gbTitle">留言板</h2>
+  <p class="gb-note" id="gbNote">留言公开互通，所有人都能看到。提交时会跳到 GitHub 登录确认（防刷），确认后刷新本页即可看到。</p>
     <form class="gb-form" id="gbForm">
     <input id="gbName" maxlength="30" autocomplete="name" placeholder="你的名字">
     <textarea id="gbMessage" maxlength="500" placeholder="说点什么…"></textarea>
+    <input id="gbWebsite" class="gb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="gb-submit" id="gbSubmit" type="submit">留言</button>
   </form>
   <div class="gb-list" id="gbList"></div>
@@ -258,6 +262,11 @@ const texts = {
     gbMsgPh: "说点什么…",
     gbSubmit: "留言",
     gbEmpty: "还没有留言，来写第一条。",
+    gbNote: "留言公开互通，所有人都能看到。提交时会跳到 GitHub 登录确认（防刷），确认后刷新本页即可看到。",
+    gbLoading: "正在加载留言…",
+    gbError: "留言加载失败，稍后刷新试试。",
+    gbLinks: "留言里最多放 1 个链接。",
+    gbCooldown: "刚留过言，等一分钟再发。",
     gbAnon: "匿名"
   },
   en: {
@@ -273,6 +282,11 @@ const texts = {
     gbMsgPh: "Say something…",
     gbSubmit: "Post",
     gbEmpty: "No messages yet. Be the first.",
+    gbNote: "Messages are public for everyone. Posting opens GitHub to confirm (anti-spam); refresh here after posting.",
+    gbLoading: "Loading messages…",
+    gbError: "Could not load messages. Try refreshing later.",
+    gbLinks: "At most 1 link per message.",
+    gbCooldown: "Please wait a minute before posting again.",
     gbAnon: "Anonymous"
   }
 };
@@ -308,6 +322,7 @@ function setLang(next) {
     document.getElementById("gbName").placeholder = t.gbNamePh;
     document.getElementById("gbMessage").placeholder = t.gbMsgPh;
     document.getElementById("gbSubmit").textContent = t.gbSubmit;
+    document.getElementById("gbNote").textContent = t.gbNote;
     renderGuestbook();
     document.getElementById("checkZh").textContent = lang === "zh" ? "✓" : "";
     document.getElementById("checkEn").textContent = lang === "en" ? "✓" : "";
@@ -316,59 +331,72 @@ function setLang(next) {
   }, 250);
 }
 
-// Guestbook: front-end only, stored in this browser's localStorage.
-// After launch this can be swapped for a real backend API.
-const GB_KEY = "softcloud-guestbook-v1";
-function loadGuestbook() {
+// Guestbook backend: GitHub Issues of this site repo (public, shared by all visitors).
+// Posting opens GitHub's new-issue page prefilled; visitor confirms while logged in.
+// Anti-spam: GitHub login + honeypot + link limit + 60s cooldown. Owner moderates by closing spam issues.
+const GB_REPO = "SoftCloud123456/SoftCloud123456.github.io";
+const GB_MARKER = "<!--softcloud-guestbook-->";
+const gbLoadedAt = Date.now();
+let gbItems = null;
+let gbFailed = false;
+function parseGuestbookIssue(issue) {
+  const body = issue.body || "";
+  const at = body.indexOf(GB_MARKER);
+  if (at < 0) return null;
+  const rest = body.slice(at + GB_MARKER.length).trim();
+  const m = rest.match(/^\*\*(.+?)\*\*\s*\n([\s\S]*)$/);
+  const name = m ? m[1].trim().slice(0, 30) : "";
+  const message = (m ? m[2] : rest).trim().slice(0, 500);
+  if (!message) return null;
+  return { name, message, time: issue.created_at };
+}
+async function loadGuestbook() {
   try {
-    const data = JSON.parse(localStorage.getItem(GB_KEY) || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch (e) { return []; }
+    const r = await fetch("https://api.github.com/repos/" + GB_REPO + "/issues?state=open&per_page=100&sort=created&direction=desc", { headers: { "Accept": "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    gbItems = data.filter(i => !i.pull_request).map(parseGuestbookIssue).filter(Boolean).slice(0, 50);
+  } catch (e) { gbFailed = true; }
+  renderGuestbook();
 }
 function renderGuestbook() {
   const list = document.getElementById("gbList");
   list.textContent = "";
-  const items = loadGuestbook();
-  if (!items.length) {
-    const empty = document.createElement("div");
-    empty.className = "gb-empty";
-    empty.textContent = texts[lang].gbEmpty;
-    list.appendChild(empty);
-    return;
-  }
-  items.forEach(item => {
-    const wrap = document.createElement("div");
-    wrap.className = "gb-item";
-    const meta = document.createElement("div");
-    meta.className = "gb-meta";
-    const name = document.createElement("span");
-    name.className = "gb-name";
+  const note = document.createElement("div");
+  note.className = "gb-empty";
+  if (gbFailed) { note.textContent = texts[lang].gbError; list.appendChild(note); return; }
+  if (!gbItems) { note.textContent = texts[lang].gbLoading; list.appendChild(note); return; }
+  if (!gbItems.length) { note.textContent = texts[lang].gbEmpty; list.appendChild(note); return; }
+  gbItems.forEach(item => {
+    const wrap = document.createElement("div"); wrap.className = "gb-item";
+    const meta = document.createElement("div"); meta.className = "gb-meta";
+    const name = document.createElement("span"); name.className = "gb-name";
     name.textContent = item.name || texts[lang].gbAnon;
-    const time = document.createElement("span");
-    time.className = "gb-time";
+    const time = document.createElement("span"); time.className = "gb-time";
     const d = new Date(item.time);
     time.textContent = isNaN(d) ? "" : d.toLocaleString(lang === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-    const text = document.createElement("p");
-    text.className = "gb-text";
-    text.textContent = item.message || "";
-    meta.append(name, time);
-    wrap.append(meta, text);
-    list.appendChild(wrap);
+    const text = document.createElement("p"); text.className = "gb-text"; text.textContent = item.message;
+    meta.append(name, time); wrap.append(meta, text); list.appendChild(wrap);
   });
 }
 document.getElementById("gbForm").addEventListener("submit", e => {
   e.preventDefault();
-  const nameEl = document.getElementById("gbName");
+  if (document.getElementById("gbWebsite").value) return; // honeypot
+  if (Date.now() - gbLoadedAt < 3000) return; // too fast = bot
+  const name = document.getElementById("gbName").value.trim().slice(0, 30);
   const msgEl = document.getElementById("gbMessage");
-  const message = msgEl.value.trim();
+  const message = msgEl.value.trim().slice(0, 500);
   if (!message) { msgEl.focus(); return; }
-  const items = loadGuestbook();
-  items.unshift({ name: nameEl.value.trim().slice(0, 30), message: message.slice(0, 500), time: Date.now() });
-  try { localStorage.setItem(GB_KEY, JSON.stringify(items.slice(0, 200))); } catch (err) {}
-  msgEl.value = "";
-  renderGuestbook();
+  if ((message.match(/https?:\/\//gi) || []).length > 1) { alert(texts[lang].gbLinks); return; }
+  const last = Number(localStorage.getItem("softcloud-gb-last") || 0);
+  if (Date.now() - last < 60000) { alert(texts[lang].gbCooldown); return; }
+  try { localStorage.setItem("softcloud-gb-last", String(Date.now())); } catch (err) {}
+  const title = "留言：" + (name || texts[lang].gbAnon);
+  const body = GB_MARKER + "\n**" + (name || texts[lang].gbAnon) + "**\n" + message;
+  window.open("https://github.com/" + GB_REPO + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body), "_blank", "noopener");
 });
 renderGuestbook();
+loadGuestbook();
 
 </script>
 </body>
