@@ -9,7 +9,7 @@
 body { font-family: -apple-system, "PingFang SC", sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.7; background: #f7f5f0; color: #111; }
 header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; max-width: 1100px; margin: 0 auto; }
 .left { display: flex; align-items: center; gap: 14px; }
-.logo { font-weight: 800; letter-spacing: .5px; font-size: 20px; }
+.logo { font-weight: 800; letter-spacing: .5px; font-size: 20px; color: #111; text-decoration: none; }
 .lang-wrap { position: relative; }
 .lang-btn { border: none; background: none; cursor: pointer; font-size: 15px; color: #111; padding: 6px 4px; }
 .lang-menu { display: none; position: absolute; top: 36px; left: 0; background: #fff; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.14); padding: 10px 0; min-width: 170px; z-index: 10; }
@@ -115,7 +115,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 }
 @media (prefers-color-scheme: dark) {
   body { background: #111; color: #eee; }
-  .lang-btn, nav a.active { color: #eee; }
+  .logo, .lang-btn, nav a.active { color: #eee; }
   .lang-menu { background: #222; }
   .lang-menu button { color: #eee; }
   .lang-menu button:hover { background: #2c2c2c; }
@@ -148,7 +148,7 @@ a.j-item:hover .j-title { text-decoration: underline; text-underline-offset: 4px
 <body>
 <header>
   <div class="left">
-    <div class="logo">SOFTCLOUD</div>
+    <a class="logo" href="index.html">SOFTCLOUD</a>
     <div class="lang-wrap">
       <button class="lang-btn" id="langBtn" onclick="toggleMenu(event)">中文 ▾</button>
       <div class="lang-menu" id="langMenu">
