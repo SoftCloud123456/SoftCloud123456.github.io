@@ -80,6 +80,8 @@ a.card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,.
 <script>
 let lang = "zh";
 const JOURNAL = [
+  { day: "Day 8", date: "Dec 25, 2026", plays: null, url: "", zh: "我做了个鸽子跑酷游戏", en: "I made a pigeon runner game", zhMeta: "手机点开就能玩，排行榜默认用 ID、上榜后可以改名。", enMeta: "Play right on your phone. Leaderboard uses your ID by default, rename anytime." },
+  { day: "Day 7", date: "Dec 24, 2026", plays: 78, url: "", zh: "养鸽子有人通关了", en: "Someone beat my pigeon game", zhMeta: "拆了 3 个代码点。扑街也晒：2 秒跳出 68%。", enMeta: "Broke down 3 code points. Flop included: 68% left in 2 seconds." },
   { day: "Day 6", date: "Dec 23, 2026", plays: 1430, url: "", zh: "17 岁，我把自己写进了互联网", en: "17, and I wrote myself onto the internet", zhMeta: "个人站上线。留言板不用登录，进来就能留言，公开互通。", enMeta: "Personal site launched. Guestbook needs no login — anyone can leave a message, all public." },
   { day: "Day 5", date: "Dec 22, 2026", plays: 26, url: "", zh: "四天战绩全公开，扑街的我也晒", en: "Four days of results, flops included", zhMeta: "图文轮播复盘。变量是记数字的盒子，定时器每秒自动加。", enMeta: "Photo carousel recap. Variables and timers, explained simply." },
   { day: "Day 4", date: "Dec 21, 2026", plays: 80, url: "https://v.douyin.com/MCDESL1fUkQ/", zh: "17 岁，我做了个游戏，还发到国外网站了", en: "17, I made a game and published it abroad", zhMeta: "养鸽子小游戏上线 itch.io，点 15 下孵化。", enMeta: "Pigeon game published on itch.io. Click 15 times to hatch." },
@@ -88,8 +90,8 @@ const JOURNAL = [
   { day: "Day 1", date: "Dec 19, 2026", plays: 1364, url: "https://v.douyin.com/RCWJfsHReb4/", zh: "17 岁高二，我决定用 AI 学编程赚钱", en: "17, I decided to learn coding with AI", zhMeta: "第一天，给自己装了 109 个 AI 技能。", enMeta: "Day one. Installed 109 AI skills." }
 ];
 const texts = {
-  zh: { btn: "中文 ▾", sub: "17 岁高二，用 AI 学编程。扑街的也晒。", plays: "播放", signature: "软云 · SoftCloud · 2009～2026" },
-  en: { btn: "English ▾", sub: "17, in high school, learning to code with AI. Flops included.", plays: "plays", signature: "SoftCloud · 2009～2026" }
+  zh: { btn: "中文 ▾", sub: "17 岁高二，用 AI 学编程。扑街的也晒。", plays: "播放", pending: "待发布", signature: "软云 · SoftCloud · 2009～2026" },
+  en: { btn: "English ▾", sub: "17, in high school, learning to code with AI. Flops included.", plays: "plays", pending: "Coming soon", signature: "SoftCloud · 2009～2026" }
 };
 function render() {
   const grid = document.getElementById("grid");
@@ -103,7 +105,7 @@ function render() {
     const meta = document.createElement("p"); meta.textContent = lang === "zh" ? item.zhMeta : item.enMeta;
     const foot = document.createElement("div"); foot.className = "meta";
     const date = document.createElement("span"); date.textContent = item.date;
-    const plays = document.createElement("span"); plays.textContent = item.plays.toLocaleString() + " " + texts[lang].plays;
+    const plays = document.createElement("span"); plays.textContent = item.plays == null ? texts[lang].pending : item.plays.toLocaleString() + " " + texts[lang].plays;
     foot.append(date, plays);
     card.append(day, title, meta, foot);
     grid.appendChild(card);
