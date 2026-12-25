@@ -10,9 +10,10 @@
 
 - [Journal](https://softcloud123456.github.io/journal.html) — 编程日记 Day 1 起，每天一条，扑街的数据也晒
 - [Projects](https://softcloud123456.github.io/projects.html) — 做出来的东西
+  - [鸽子跑酷 Pigeon Runner](https://softcloud123456.github.io/pigeon-runner/) — 3D 跑酷游戏，带排行榜
   - [薅羊毛 Wool Hunter](https://softcloud123456.github.io/wool-hunter/) — AI 免费福利看板，每小时自动更新
   - [养鸽子 YanGe Pigeon](https://yange910.itch.io/yange-pigeon) — 点击养成小游戏
-- 留言板 — localStorage 存本地，刷新不丢
+- 留言板 — 不用登录，进来就能留言，公开互通
 
 ## 找到我
 
